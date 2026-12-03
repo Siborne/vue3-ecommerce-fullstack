@@ -46,7 +46,7 @@
 
 ```bash
 # 1. 克隆项目并进入目录
-cd aaabishe-dianshangxiangmu
+cd vue3-ecommerce-fullstack
 
 # 2. 启动后端 API
 cd server
@@ -74,7 +74,7 @@ docker compose up -d --build
 
 ### 仅前端演示（无后端）
 
-如需脱离后端运行前端，可复制 `.env.mock.example` 为 `.env.local`，或在前端环境变量中设置 `VITE_USE_MSW=true`，即可启用 MSW Mock 数据（当前覆盖 `GET /api/products`）。
+如需脱离后端运行前端，可复制 `.env.mock.example` 为 `.env.local`，或在前端环境变量中设置 `VITE_USE_MSW=true`，即可启用 MSW Mock 数据（覆盖登录、商品、购物车、店铺、收藏、订单、地址与后台仪表盘等演示接口；未匹配接口返回 501）。
 
 ---
 
@@ -82,49 +82,49 @@ docker compose up -d --build
 
 ### 前台端（用户端）
 
-| 功能 | 说明 |
-|------|------|
-| 🛍️ 商品浏览 | 商品列表、详情页、SKU 多规格选择、收藏、评价 |
-| 🏪 店铺主页 | 按店铺筛选商品、店铺信息展示 |
-| 🛒 购物车 | 增删改查、加入购物车飞入动画、数量调整 |
-| 💳 结算与支付 | 模拟支付流程（余额 / 微信 / 支付宝） |
-| 📦 订单中心 | 订单列表、状态追踪、物流查看 |
-| 🧑 用户中心 | 个人信息、收货地址管理、我的收藏 |
-| 🔐 身份认证 | 登录 / 注册 / 密码重置、路由守卫、Token 自动续期 |
+| 功能          | 说明                                             |
+| ------------- | ------------------------------------------------ |
+| 🛍️ 商品浏览   | 商品列表、详情页、SKU 多规格选择、收藏、评价     |
+| 🏪 店铺主页   | 按店铺筛选商品、店铺信息展示                     |
+| 🛒 购物车     | 增删改查、加入购物车飞入动画、数量调整           |
+| 💳 结算与支付 | 模拟支付流程（余额 / 微信 / 支付宝）             |
+| 📦 订单中心   | 订单列表、状态追踪、物流查看                     |
+| 🧑 用户中心   | 个人信息、收货地址管理、我的收藏                 |
+| 🔐 身份认证   | 登录 / 注册 / 密码重置、路由守卫、Token 自动续期 |
 
 ### 后台端（管理端）
 
-| 模块 | 能力 |
-|------|------|
-| 📊 仪表盘 | 销售趋势、热销商品、待办事项 |
-| 📦 商品管理 | 商品的增删改查、上架下架状态控制 |
+| 模块        | 能力                              |
+| ----------- | --------------------------------- |
+| 📊 仪表盘   | 销售趋势、热销商品、待办事项      |
+| 📦 商品管理 | 商品的增删改查、上架下架状态控制  |
 | 🏷️ 分类管理 | 分类增删改查、启用/禁用、双语名称 |
-| 🏪 店铺管理 | 店铺 CRUD |
-| 📋 库存管理 | 库存列表、低库存预警 |
-| 📑 订单管理 | 订单列表、状态流转处理 |
-| 👤 用户管理 | 用户 CRUD、角色分配 |
-| 🔔 消息通知 | 系统消息、标记已读 |
-| ⚙️ 个人设置 | 后台管理员资料修改 |
+| 🏪 店铺管理 | 店铺 CRUD                         |
+| 📋 库存管理 | 库存列表、低库存预警              |
+| 📑 订单管理 | 订单列表、状态流转处理            |
+| 👤 用户管理 | 用户 CRUD、角色分配               |
+| 🔔 消息通知 | 系统消息、标记已读                |
+| ⚙️ 个人设置 | 后台管理员资料修改                |
 
 ---
 
 ## 技术栈
 
-| 层级 | 技术 | 说明 |
-|------|------|------|
-| 前端框架 | Vue 3 + TypeScript | Composition API、类型安全 |
-| 构建工具 | Vite 7 | 极速冷启动、HMR、代码分割 |
-| 路由 | Vue Router 4 | History 模式、懒加载、全局导航守卫 |
-| 状态管理 | Pinia 3 | 用户、购物车、语言、后台菜单状态 |
-| UI 组件 | Element Plus | 渐进式引入，统一视觉风格 |
-| HTTP 请求 | Axios | 拦截器、Token 自动刷新队列、请求去重、指数退避重试 |
-| 国际化 | 自研轻量方案 | 10 个业务模块、zh-CN / en-US 双语 |
-| 后端 | Express 4 + PostgreSQL | RESTful API、JWT + bcrypt、连接池 |
-| 测试 | Vitest + Vue Test Utils | 工具函数 / Store / 组件单元测试 |
-| Mock | MSW 2 | 可选 Mock，无后端时支持前端独立演示 |
-| 代码规范 | ESLint + Prettier + Husky + lint-staged | 提交前自动格式化与检查 |
-| CI/CD | GitHub Actions | Lint → 类型检查 → 测试 → 构建 |
-| 部署 | Docker + Nginx | 多阶段构建、静态托管、API 反向代理 |
+| 层级      | 技术                                    | 说明                                               |
+| --------- | --------------------------------------- | -------------------------------------------------- |
+| 前端框架  | Vue 3 + TypeScript                      | Composition API、类型安全                          |
+| 构建工具  | Vite 7                                  | 极速冷启动、HMR、代码分割                          |
+| 路由      | Vue Router 4                            | History 模式、懒加载、全局导航守卫                 |
+| 状态管理  | Pinia 3                                 | 用户、购物车、语言、后台菜单状态                   |
+| UI 组件   | Element Plus                            | 渐进式引入，统一视觉风格                           |
+| HTTP 请求 | Axios                                   | 拦截器、Token 自动刷新队列、请求去重、指数退避重试 |
+| 国际化    | 自研轻量方案                            | 10 个业务模块、zh-CN / en-US 双语                  |
+| 后端      | Express 4 + PostgreSQL                  | RESTful API、JWT + bcrypt、连接池                  |
+| 测试      | Vitest + Vue Test Utils                 | 工具函数 / Store / 组件单元测试                    |
+| Mock      | MSW 2                                   | 可选 Mock，无后端时支持前端独立演示                |
+| 代码规范  | ESLint + Prettier + Husky + lint-staged | 提交前自动格式化与检查                             |
+| CI/CD     | GitHub Actions                          | Lint → 类型检查 → 测试 → 构建                      |
+| 部署      | Docker + Nginx                          | 多阶段构建、静态托管、API 反向代理                 |
 
 ---
 
@@ -171,10 +171,10 @@ docker compose up -d --build
 
 > 所有账号密码均为：`123456`
 
-| 角色 | 账号 | 登录入口 |
-|------|------|----------|
-| 普通用户 | `user01` / `user02` | 前台「登录」 |
-| 管理员 | `admin` / `operator` | 后台 `/admin` |
+| 角色     | 账号                 | 登录入口      |
+| -------- | -------------------- | ------------- |
+| 普通用户 | `user01` / `user02`  | 前台「登录」  |
+| 管理员   | `admin` / `operator` | 后台 `/admin` |
 
 ---
 
@@ -182,23 +182,23 @@ docker compose up -d --build
 
 ### 前端（根目录）
 
-| 命令 | 作用 |
-|------|------|
-| `npm run dev` | 启动 Vite 开发服务器 |
-| `npm run build` | 类型检查 + 生产构建 |
-| `npm run preview` | 本地预览生产构建 |
-| `npm run typecheck` | Vue / TS 类型检查 |
-| `npm run test` | 交互式测试模式 |
-| `npm run test:run` | 单次运行测试 |
-| `npm run test:coverage` | 生成测试覆盖率报告 |
-| `npm run lint` | ESLint 代码检查 |
-| `npm run format` | Prettier 代码格式化 |
-| `npm run i18n:check` | 扫描硬编码中文（国际化检查） |
+| 命令                    | 作用                         |
+| ----------------------- | ---------------------------- |
+| `npm run dev`           | 启动 Vite 开发服务器         |
+| `npm run build`         | 类型检查 + 生产构建          |
+| `npm run preview`       | 本地预览生产构建             |
+| `npm run typecheck`     | Vue / TS 类型检查            |
+| `npm run test`          | 交互式测试模式               |
+| `npm run test:run`      | 单次运行测试                 |
+| `npm run test:coverage` | 生成测试覆盖率报告           |
+| `npm run lint`          | ESLint 代码检查              |
+| `npm run format`        | Prettier 代码格式化          |
+| `npm run i18n:check`    | 扫描硬编码中文（国际化检查） |
 
 ### 后端（`server/` 目录）
 
-| 命令 | 作用 |
-|------|------|
+| 命令        | 作用              |
+| ----------- | ----------------- |
 | `npm start` | 启动 Express 服务 |
 
 ---
@@ -207,22 +207,22 @@ docker compose up -d --build
 
 ### 前端
 
-| 变量名 | 默认值 | 说明 |
-|--------|--------|------|
-| `VITE_API_BASE_URL` | `/api` | Axios 请求基础路径 |
-| `VITE_USE_MSW` | `false` | 是否启用 MSW Mock |
+| 变量名              | 默认值  | 说明               |
+| ------------------- | ------- | ------------------ |
+| `VITE_API_BASE_URL` | `/api`  | Axios 请求基础路径 |
+| `VITE_USE_MSW`      | `false` | 是否启用 MSW Mock  |
 
 ### 后端
 
-| 变量名 | 默认值 | 说明 |
-|--------|--------|------|
-| `DB_HOST` | `localhost` | 数据库主机地址 |
-| `DB_PORT` | `5432` | 数据库端口 |
-| `DB_NAME` | `ecommerce` | 数据库名称 |
-| `DB_USER` | — | 数据库用户名 |
-| `DB_PASSWORD` | — | 数据库密码 |
-| `JWT_SECRET` | — | JWT 签名密钥 |
-| `PORT` | `3000` | 服务监听端口 |
+| 变量名        | 默认值      | 说明           |
+| ------------- | ----------- | -------------- |
+| `DB_HOST`     | `localhost` | 数据库主机地址 |
+| `DB_PORT`     | `5432`      | 数据库端口     |
+| `DB_NAME`     | `ecommerce` | 数据库名称     |
+| `DB_USER`     | —           | 数据库用户名   |
+| `DB_PASSWORD` | —           | 数据库密码     |
+| `JWT_SECRET`  | —           | JWT 签名密钥   |
+| `PORT`        | `3000`      | 服务监听端口   |
 
 > 后端支持读取 `.env` 文件，开发时可参考 `server/.env.example` 创建本地配置。
 

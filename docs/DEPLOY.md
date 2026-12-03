@@ -5,8 +5,7 @@
 ### 1. 前端
 
 ```bat
-D:
-cd \aaabishe-dianshangxiangmu
+cd vue3-ecommerce-fullstack
 npm install
 npm run dev
 ```
@@ -16,8 +15,7 @@ npm run dev
 ### 2. 后端 API（须同时运行，否则 `/api` 失败）
 
 ```bat
-D:
-cd \aaabishe-dianshangxiangmu\server
+cd vue3-ecommerce-fullstack\server
 npm install
 npm start
 ```
@@ -27,7 +25,7 @@ npm start
 ### 3. 仅前端演示（无后端）
 
 复制根目录 `.env.mock.example` 内容为 `.env.local`，或在本机 `.env.development` 中设置 `VITE_USE_MSW=true`，并确保 `public/mockServiceWorker.js` 存在。  
-当前 Mock 仅覆盖 **`GET /api/products`**，其它接口仍会尝试请求真实后端。
+当前 Mock 覆盖登录、商品、购物车、店铺、收藏、订单、地址与后台仪表盘等演示接口；未匹配的 `/api/*` 请求返回 501，不会自动透传到真实后端。
 
 ---
 
@@ -36,8 +34,7 @@ npm start
 在项目根目录：
 
 ```bat
-D:
-cd \aaabishe-dianshangxiangmu
+cd vue3-ecommerce-fullstack
 docker compose up -d --build
 ```
 
@@ -50,12 +47,12 @@ Nginx 将页面内 `/api` 反代到 `api` 服务，配置见根目录 [nginx.con
 
 ## 三、常见问题
 
-| 现象 | 处理 |
-|------|------|
+| 现象                | 处理                                                        |
+| ------------------- | ----------------------------------------------------------- |
 | 登录/列表报网络错误 | 确认 `server` 已启动；或检查是否误开 MSW 导致仅部分接口可用 |
-| 5173 端口占用 | 修改 `vite.config.ts` 的 `server.port` 或结束占用进程 |
-| 3000 端口占用 | 修改 `server` 环境变量 `PORT` 并同步前端代理 target |
-| 生产跨域 | 后端配置 CORS；或同源部署由 Nginx 反代 `/api` |
+| 5173 端口占用       | 修改 `vite.config.ts` 的 `server.port` 或结束占用进程       |
+| 3000 端口占用       | 修改 `server` 环境变量 `PORT` 并同步前端代理 target         |
+| 生产跨域            | 后端配置 CORS；或同源部署由 Nginx 反代 `/api`               |
 
 ---
 
