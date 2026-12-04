@@ -161,6 +161,22 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 -- ============================================================
+-- 收货地址
+-- ============================================================
+CREATE TABLE IF NOT EXISTS addresses (
+  id         SERIAL PRIMARY KEY,
+  username   VARCHAR(50) NOT NULL,
+  recipient  VARCHAR(50) NOT NULL,
+  phone      VARCHAR(20) NOT NULL,
+  province   VARCHAR(50) DEFAULT '',
+  city       VARCHAR(50) DEFAULT '',
+  district   VARCHAR(50) DEFAULT '',
+  detail     VARCHAR(200) NOT NULL,
+  is_default BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- ============================================================
 -- 收藏表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS favorites (
@@ -216,6 +232,7 @@ CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
 CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
 CREATE INDEX IF NOT EXISTS idx_carts_username ON carts(username);
 CREATE INDEX IF NOT EXISTS idx_orders_username ON orders(username);
+CREATE INDEX IF NOT EXISTS idx_addresses_username ON addresses(username);
 CREATE INDEX IF NOT EXISTS idx_favorites_username ON favorites(username);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
 CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient);
@@ -241,6 +258,7 @@ DELETE FROM order_items;
 DELETE FROM reviews;
 DELETE FROM favorites;
 DELETE FROM carts;
+DELETE FROM addresses;
 DELETE FROM orders;
 DELETE FROM messages;
 DELETE FROM products;

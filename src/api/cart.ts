@@ -15,22 +15,22 @@ export interface AddCartPayload {
   count: number;
 }
 
-// 拉取购物车列表：一般对应 GET /cart
+// 拉取购物车列表：GET /cart
 export const fetchCartList = (): Promise<CartItemDto[]> => {
   return getData<CartItemDto[]>('/cart');
 };
 
-// 往购物车加一件商品：一般对应 POST /cart/items
+// 往购物车加一件商品：POST /cart
 export const addCartItem = (payload: AddCartPayload): Promise<void> => {
-  return postData<void>('/cart/items', payload);
+  return postData<void>('/cart', payload);
 };
 
-// 修改某条购物车记录的数量：一般对应 PUT /cart/items/:id
+// 修改某条购物车记录的数量：PUT /cart/:id
 export const updateCartItemCount = (itemId: number, count: number): Promise<void> => {
-  return putData<void>(`/cart/items/${itemId}`, { count });
+  return putData<void>(`/cart/${itemId}`, { count });
 };
 
-// 删除某条购物车记录：一般对应 DELETE /cart/items/:id
+// 删除某条购物车记录：DELETE /cart/:id
 export const removeCartItem = (itemId: number): Promise<void> => {
-  return deleteData<void>(`/cart/items/${itemId}`);
+  return deleteData<void>(`/cart/${itemId}`);
 };

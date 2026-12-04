@@ -123,6 +123,12 @@ const MESSAGES = {
   'auth.invalid_params':         { zh: '参数不合法',               en: 'Invalid parameters' },
   'auth.logged_out':             { zh: '已退出',                  en: 'Logged out' },
   'server.internal_error':       { zh: '服务器内部错误',            en: 'Internal server error' },
+  'common.load_failed':          { zh: '加载失败',                 en: 'Failed to load' },
+  'checkout.noAddress':          { zh: '请选择收货地址',            en: 'Please select a shipping address' },
+  'address.required':            { zh: '收货人、电话和详细地址不能为空', en: 'Recipient, phone and address are required' },
+  'address.not_found':           { zh: '收货地址不存在',            en: 'Address not found' },
+  'address.save_failed':         { zh: '保存收货地址失败',          en: 'Failed to save address' },
+  'address.delete_failed':       { zh: '删除收货地址失败',          en: 'Failed to delete address' },
   'user.not_found':              { zh: '用户不存在',               en: 'User not found' },
   'user.reset_ok':               { zh: '密码重置成功',              en: 'Password reset successful' },
   'user.reset_failed':           { zh: '重置失败',                en: 'Password reset failed' },
@@ -675,19 +681,55 @@ app.get('/api/user/orders/:id', requireLogin, async (req, res) => {
 app.post('/api/user/orders', requireLogin, async (req, res) => {
   try {
     const locale = getLocale(req);
-    const { items, address, totalAmount } = req.body || {};
+    const { items, addressId, address, totalAmount } = req.body || {};
     if (!items || items.length === 0) return res.status(400).json({ message: t('order.items_required', locale) });
+
+    // 前端只传地址 id，地址文本与电话由后端查询，避免篡改
+    let addressText = address || '';
+    let phone = '';
+    if (addressId) {
+      const { rows: addrs } = await query(
+        'SELECT * FROM addresses WHERE id = $1 AND username = $2', [addressId, req.user.username]
+      );
+      if (addrs.length === 0) return res.status(400).json({ message: t('checkout.noAddress', locale) });
+      const a = addrs[0];
+      addressText = [a.province, a.city, a.district, a.detail].filter(Boolean).join(' ');
+      phone = a.phone;
+    }
+
+    // 前端不传金额时，按商品当前价格计算，避免金额被篡改
+    let amount = Number(totalAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      amount = 0;
+      for (const item of items) {
+        const { rows: prods } = await query('SELECT price FROM products WHERE id = $1', [item.productId]);
+        if (prods.length === 0) return res.status(404).json({ message: t('product.not_found', locale) });
+        amount += parseFloat(prods[0].price) * Number(item.count || 1);
+      }
+    }
+
     const orderNo = 'SO' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + String(Date.now()).slice(-4);
     const { rows } = await query(
       `INSERT INTO orders (order_no, username, total_amount, status, address, phone) VALUES ($1,$2,$3,'pending_payment',$4,$5) RETURNING *`,
-      [orderNo, req.user.username, totalAmount, address || '', '']
+      [orderNo, req.user.username, amount, addressText, phone]
     );
     for (const item of items) {
+      const { rows: prods } = await query('SELECT name, price FROM products WHERE id = $1', [item.productId]);
+      if (prods.length === 0) return res.status(404).json({ message: t('product.not_found', locale) });
       await query('INSERT INTO order_items (order_id, product_id, name, price, count) VALUES ($1,$2,$3,$4,$5)',
-        [rows[0].id, item.productId, item.name, item.price, item.count]);
-      await query('UPDATE products SET sales = sales + $1, stock = GREATEST(stock - $1, 0) WHERE id = $2', [item.count, item.productId]);
+        [rows[0].id, item.productId, prods[0].name, prods[0].price, Number(item.count || 1)]);
+      await query('UPDATE products SET sales = sales + $1, stock = GREATEST(stock - $1, 0) WHERE id = $2',
+        [Number(item.count || 1), item.productId]);
     }
-    res.json({ id: rows[0].id, orderNo: rows[0].order_no, status: rows[0].status, totalAmount: parseFloat(rows[0].total_amount) });
+    // 下单成功后清空购物车，避免重复下单
+    await query('DELETE FROM carts WHERE username = $1', [req.user.username]);
+    res.json({
+      id: rows[0].id,
+      orderId: rows[0].id,
+      orderNo: rows[0].order_no,
+      status: rows[0].status,
+      totalAmount: parseFloat(rows[0].total_amount)
+    });
   } catch (err) { res.status(500).json({ message: t('order.create_failed', getLocale(req)) }); }
 });
 
@@ -710,7 +752,88 @@ app.put('/api/user/orders/:id/cancel', requireLogin, async (req, res) => {
 // 地址
 // ============================================================
 app.get('/api/user/addresses', requireLogin, (req, res) => {
-  res.json([{ id: 1, name: '张小明', phone: '13800000001', province: '北京市', city: '朝阳区', district: '', detail: '望京街道 88 号', isDefault: true }]);
+  (async () => {
+    try {
+      const { rows } = await query(
+        'SELECT * FROM addresses WHERE username = $1 ORDER BY is_default DESC, id', [req.user.username]
+      );
+      res.json(rows.map((a) => ({
+        id: a.id,
+        recipient: a.recipient,
+        phone: a.phone,
+        province: a.province || '',
+        city: a.city || '',
+        district: a.district || '',
+        detail: a.detail,
+        isDefault: a.is_default,
+      })));
+    } catch (err) {
+      res.status(500).json({ message: t('common.load_failed', getLocale(req)) });
+    }
+  })();
+});
+
+app.post('/api/user/addresses', requireLogin, async (req, res) => {
+  try {
+    const locale = getLocale(req);
+    const { recipient, phone, province, city, district, detail, isDefault } = req.body || {};
+    if (!recipient || !phone || !detail) {
+      return res.status(400).json({ message: t('address.required', locale) });
+    }
+    if (isDefault) {
+      await query('UPDATE addresses SET is_default = false WHERE username = $1', [req.user.username]);
+    }
+    const { rows } = await query(
+      `INSERT INTO addresses (username, recipient, phone, province, city, district, detail, is_default)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [req.user.username, recipient, phone, province || '', city || '', district || '', detail, Boolean(isDefault)]
+    );
+    const a = rows[0];
+    res.status(201).json({
+      id: a.id, recipient: a.recipient, phone: a.phone, province: a.province,
+      city: a.city, district: a.district, detail: a.detail, isDefault: a.is_default,
+    });
+  } catch (err) { res.status(500).json({ message: t('address.save_failed', getLocale(req)) }); }
+});
+
+app.put('/api/user/addresses/:id', requireLogin, async (req, res) => {
+  try {
+    const locale = getLocale(req);
+    const { recipient, phone, province, city, district, detail, isDefault } = req.body || {};
+    const { rows: exists } = await query(
+      'SELECT id FROM addresses WHERE id = $1 AND username = $2', [req.params.id, req.user.username]
+    );
+    if (exists.length === 0) return res.status(404).json({ message: t('address.not_found', locale) });
+    if (isDefault) {
+      await query('UPDATE addresses SET is_default = false WHERE username = $1', [req.user.username]);
+    }
+    const { rows } = await query(
+      `UPDATE addresses SET recipient = $1, phone = $2, province = $3, city = $4,
+         district = $5, detail = $6, is_default = $7 WHERE id = $8 RETURNING *`,
+      [recipient, phone, province || '', city || '', district || '', detail, Boolean(isDefault), req.params.id]
+    );
+    const a = rows[0];
+    res.json({
+      id: a.id, recipient: a.recipient, phone: a.phone, province: a.province,
+      city: a.city, district: a.district, detail: a.detail, isDefault: a.is_default,
+    });
+  } catch (err) { res.status(500).json({ message: t('address.save_failed', getLocale(req)) }); }
+});
+
+app.delete('/api/user/addresses/:id', requireLogin, async (req, res) => {
+  try {
+    await query('DELETE FROM addresses WHERE id = $1 AND username = $2', [req.params.id, req.user.username]);
+    res.json({ message: 'ok' });
+  } catch (err) { res.status(500).json({ message: t('address.delete_failed', getLocale(req)) }); }
+});
+
+app.put('/api/user/addresses/:id/default', requireLogin, async (req, res) => {
+  try {
+    await query('UPDATE addresses SET is_default = false WHERE username = $1', [req.user.username]);
+    await query('UPDATE addresses SET is_default = true WHERE id = $1 AND username = $2',
+      [req.params.id, req.user.username]);
+    res.json({ message: 'ok' });
+  } catch (err) { res.status(500).json({ message: t('address.save_failed', getLocale(req)) }); }
 });
 
 // ============================================================
